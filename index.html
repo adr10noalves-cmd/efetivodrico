@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Efetivo Médio 2026</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=Space+Mono:wght@400;700&family=Fira+Code:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+<!-- ═══ MODAL OBRA ═══ -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-hd">
+      <span class="modal-title" id="modal-title">Nova Obra</span>
+      <button class="modal-close" onclick="fecharModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="fi">
+        <label>Nome da Obra *</label>
+        <input type="text" id="mo-nome" placeholder="Ex: RESIDENCIAL AURORA" oninput="this.value=this.value.toUpperCase()">
+      </div>
+      <div class="fg2">
+        <div class="fi">
+          <label>Código / Sigla</label>
+          <input type="text" id="mo-cod" placeholder="Ex: AUR-01">
+        </div>
+        <div class="fi">
+          <label>Responsável</label>
+          <input type="text" id="mo-resp" placeholder="Nome do gestor">
+        </div>
+      </div>
+      <div class="fi">
+        <label>Localização</label>
+        <input type="text" id="mo-local" placeholder="Cidade, Estado">
+      </div>
+      <div class="fi">
+        <label>Status</label>
+        <div class="status-toggle">
+          <button class="stog-btn active-st" onclick="setStatus('ativa',this)">● Ativa</button>
+          <button class="stog-btn" onclick="setStatus('pausada',this)">◌ Pausada</button>
+          <button class="stog-btn" onclick="setStatus('encerrada',this)">✓ Encerrada</button>
+        </div>
+        <input type="hidden" id="mo-status" value="ativa">
+      </div>
+      <hr class="divider">
+      <div class="fi">
+        <label>Cor de Identificação</label>
+        <div class="color-grid" id="color-grid"></div>
+        <div class="custom-color-row">
+          <input type="color" id="mo-color-picker" value="#f5b93e" oninput="setCustomColor(this.value)">
+          <input type="text" id="mo-color-hex" placeholder="#f5b93e" maxlength="7" oninput="onHexInput(this.value)">
+        </div>
+        <input type="hidden" id="mo-color" value="#f5b93e">
+      </div>
+      <div class="fi">
+        <label>Observações</label>
+        <textarea id="mo-obs" rows="2" placeholder="Informações adicionais sobre a obra..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-btn secondary" onclick="fecharModal()">Cancelar</button>
+      <button class="modal-btn primary" onclick="salvarObra()">✓ Salvar Obra</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ HEADER ═══ -->
+<header>
+  <div class="logo">
+    <div class="logo-mark">
+      <svg width="16" height="16" fill="none" viewBox="0 0 16 16">
+        <rect x="2" y="9" width="3" height="5" rx="1" fill="#080a0e"/>
+        <rect x="6.5" y="5" width="3" height="9" rx="1" fill="#080a0e"/>
+        <rect x="11" y="2" width="3" height="12" rx="1" fill="#080a0e"/>
+      </svg>
+    </div>
+    Efetivo Médio
+  </div>
+  <div class="hchips">
+    <span class="chip chip-y">2026</span>
+    <button class="theme-toggle" onclick="toggleTheme()" title="Alternar tema" aria-label="Alternar tema claro/escuro">
+      <span class="icon-dark">🌙</span>
+      <span class="icon-light">☀️</span>
+    </button>
+    <button class="chip-btn outline" onclick="abrirModal()">+ Nova Obra</button>
+    <button class="chip-btn" onclick="exportarDados()">↓ Exportar</button>
+  </div>
+</header>
+
+<!-- ═══ TABS ═══ -->
+<nav class="tabs">
+  <button class="tab active" onclick="mudarAba('dashboard',this)">Dashboard</button>
+  <button class="tab" onclick="mudarAba('lancamento',this)">Lançamento</button>
+  <button class="tab" onclick="mudarAba('obras',this)">Obras</button>
+  <button class="tab" onclick="mudarAba('registros',this)">Registros</button>
+</nav>
+
+<main>
+
+<!-- ═══ DASHBOARD ═══ -->
+<section id="dashboard" class="section active">
+  <div class="krow">
+    <div class="kpi">
+      <div class="kpi-tag">Total Efetivo</div>
+      <div class="kpi-num" id="k-total">—</div>
+      <div class="kpi-sub">Soma de efetivo geral</div>
+    </div>
+    <div class="kpi kpi-b">
+      <div class="kpi-tag">Média por Obra</div>
+      <div class="kpi-num" id="k-media">—</div>
+      <div class="kpi-sub">Efetivo médio geral</div>
+    </div>
+    <div class="kpi kpi-t">
+      <div class="kpi-tag">Obras Cadastradas</div>
+      <div class="kpi-num" id="k-obras">—</div>
+      <div class="kpi-sub">Obras no sistema</div>
+    </div>
+    <div class="kpi kpi-r">
+      <div class="kpi-tag">Corpo Técnico Méd.</div>
+      <div class="kpi-num" id="k-tec">—</div>
+      <div class="kpi-sub">Média técnicos por obra</div>
+    </div>
+  </div>
+
+  <div class="crow crow2">
+    <div class="cc">
+      <div class="cc-hd"><div><div class="cc-title">Média Civil por Obra</div><div class="cc-sub">Efetivo civil médio acumulado</div></div></div>
+      <div class="cc-indicator" id="ind-civil">
+        <span class="cc-indicator-dot" style="background:#f5b93e"></span>
+        <span class="cc-indicator-label">Soma total</span>
+        <span class="cc-indicator-value" id="ind-civil-val">—</span>
+        <span class="cc-indicator-unit">func.</span>
+      </div>
+      <div class="cw" id="cw-civil" style="height:220px"><canvas id="c-civil"></canvas></div>
+    </div>
+    <div class="cc">
+      <div class="cc-hd"><div><div class="cc-title">Equipe da Casa × Civil</div><div class="cc-sub">Comparativo por obra</div></div></div>
+      <div class="cc-indicator" id="ind-comp">
+        <span class="cc-indicator-dot" style="background:#4896f0"></span>
+        <span class="cc-indicator-label">Casa</span>
+        <span class="cc-indicator-value" id="ind-comp-ec">—</span>
+        <span class="cc-indicator-unit" style="margin-right:10px">·</span>
+        <span class="cc-indicator-dot" style="background:#f5b93e"></span>
+        <span class="cc-indicator-label">Civil</span>
+        <span class="cc-indicator-value" id="ind-comp-mc">—</span>
+        <span class="cc-indicator-unit">func.</span>
+      </div>
+      <div class="legend">
+        <span class="li"><span class="ls" style="background:#4896f0"></span>Equipe da Casa</span>
+        <span class="li"><span class="ls" style="background:#f5b93e"></span>Média Civil</span>
+      </div>
+      <div class="cw" style="height:196px"><canvas id="c-comp"></canvas></div>
+    </div>
+  </div>
+
+  <div class="crow crow4">
+    <div class="cc" style="grid-column:span 2">
+      <div class="cc-hd"><div><div class="cc-title">Efetivo Geral Médio</div><div class="cc-sub">Total consolidado por obra</div></div></div>
+      <div class="cc-indicator">
+        <span class="cc-indicator-dot" style="background:#2ed8b4"></span>
+        <span class="cc-indicator-label">Total geral</span>
+        <span class="cc-indicator-value" id="ind-geral-val">—</span>
+        <span class="cc-indicator-unit">func.</span>
+      </div>
+      <div class="cw" style="height:200px"><canvas id="c-geral"></canvas></div>
+    </div>
+    <div class="cc">
+      <div class="cc-hd"><div><div class="cc-title">Corpo Técnico</div><div class="cc-sub">Distribuição por obra</div></div></div>
+      <div class="cc-indicator">
+        <span class="cc-indicator-dot" style="background:#9b77f5"></span>
+        <span class="cc-indicator-label">Total técnicos</span>
+        <span class="cc-indicator-value" id="ind-donut-val">—</span>
+        <span class="cc-indicator-unit">téc.</span>
+      </div>
+      <div class="cw" style="height:200px">
+        <canvas id="c-donut"></canvas>
+        <div class="donut-c"><div class="dv" id="dv">0</div><div class="dl">Total</div></div>
+      </div>
+    </div>
+    <div class="cc">
+      <div class="cc-hd"><div><div class="cc-title">% Técnico</div><div class="cc-sub">Índice por obra</div></div></div>
+      <div class="cc-indicator">
+        <span class="cc-indicator-dot" style="background:#f26f7a"></span>
+        <span class="cc-indicator-label">Média geral</span>
+        <span class="cc-indicator-value" id="ind-pct-val">—</span>
+        <span class="cc-indicator-unit">%</span>
+      </div>
+      <div class="cw" style="height:200px"><canvas id="c-pct"></canvas></div>
+    </div>
+  </div>
+
+  <div class="tw">
+    <div class="tt"><span>Resumo Consolidado</span><span id="tper" style="font-size:.68rem;font-weight:400;color:var(--muted);font-family:'JetBrains Mono',monospace"></span></div>
+    <table>
+      <thead><tr><th>Obra</th><th>Status</th><th>Registros</th><th>Méd. Civil</th><th>Eq. Casa</th><th>Corpo Téc.</th><th>Ef. Geral</th><th>% Téc.</th><th>Cobertura</th></tr></thead>
+      <tbody id="rtbody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══ LANÇAMENTO ═══ -->
+<section id="lancamento" class="section">
+  <div class="ll">
+    <div>
+      <div class="fc">
+        <div class="fhd">
+          <span class="fht" id="fmt">Novo Lançamento</span>
+          <span class="pill" id="ebadge" style="display:none;background:rgba(72,150,240,.1);color:var(--blue);border:1px solid rgba(72,150,240,.2)">Editando</span>
+        </div>
+        <div class="fb">
+          <div class="stag">Identificação</div>
+          <div class="fg2">
+            <div class="fi">
+              <label>Obra *</label>
+              <select id="f-obra" onchange="onFC()">
+                <option value="">Selecione a obra</option>
+              </select>
+            </div>
+            <div class="fi">
+              <label>Mês *</label>
+              <select id="f-mes" onchange="onFC()">
+                <option value="">Selecione</option>
+                <option value="JAN">Janeiro</option><option value="FEV">Fevereiro</option>
+                <option value="MAR">Março</option><option value="ABR">Abril</option>
+                <option value="MAI">Maio</option><option value="JUN">Junho</option>
+                <option value="JUL">Julho</option><option value="AGO">Agosto</option>
+                <option value="SET">Setembro</option><option value="OUT">Outubro</option>
+                <option value="NOV">Novembro</option><option value="DEZ">Dezembro</option>
+              </select>
+            </div>
+          </div>
+          <hr class="divider">
+          <div class="stag">Efetivo Civil</div>
+          <div class="fg3">
+            <div class="fi"><label>Média Civil</label><input type="number" id="f-mc" placeholder="0" min="0" oninput="calc()"></div>
+            <div class="fi"><label>Total Funcionários</label><input type="number" id="f-tf" placeholder="0" min="0" oninput="calc()"></div>
+            <div class="fi"><label>Equipe da Casa</label><input type="number" id="f-ec" placeholder="0" min="0" oninput="calc()"></div>
+          </div>
+          <hr class="divider">
+          <div class="stag">Corpo Técnico</div>
+          <div class="fg2">
+            <div class="fi"><label>Qtd. Corpo Técnico</label><input type="number" id="f-ct" placeholder="0" min="0" oninput="calc()"></div>
+            <div class="fi"><label>% Técnico (ex: 0.35)</label><input type="number" id="f-pt" placeholder="0.00" step="0.01" min="0" max="1" oninput="onFC()"></div>
+          </div>
+          <hr class="divider">
+          <div class="stag">Efetivo Geral</div>
+          <div class="fi"><label>Total Efetivo Geral Médio</label><input type="number" id="f-eg" placeholder="Calculado automaticamente" min="0" oninput="onManual()"></div>
+          <div class="fi"><label>Observações</label><textarea id="f-obs" rows="2" placeholder="Informações adicionais..."></textarea></div>
+          <hr class="divider">
+          <button class="btn-p" onclick="salvarLanc()">✓ Salvar Lançamento</button>
+          <button class="btn-s" id="bcanel" style="display:none" onclick="limparForm()">✕ Cancelar</button>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="sc">
+        <div class="shd">Resumo</div>
+        <div class="sb">
+          <div class="sr"><span class="sk">Obra</span><span class="sv" id="s-obra">—</span></div>
+          <div class="sr"><span class="sk">Mês</span><span class="sv" id="s-mes">—</span></div>
+          <div class="sr"><span class="sk">Média Civil</span><span class="sv" id="s-mc">—</span></div>
+          <div class="sr"><span class="sk">Equipe Casa</span><span class="sv" id="s-ec">—</span></div>
+          <div class="sr"><span class="sk">Corpo Técnico</span><span class="sv" id="s-ct">—</span></div>
+          <div class="sr"><span class="sk">% Técnico</span><span class="sv" id="s-pt">—</span></div>
+          <div class="tbox">
+            <div class="tlbl">Efetivo Geral Médio</div>
+            <div class="tnum" id="s-total">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="sc" style="margin-top:1rem">
+        <div class="shd">Meses Lançados</div>
+        <div class="sb" id="mcon"><p style="font-size:.75rem;color:var(--muted);text-align:center">Selecione uma obra</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ OBRAS ═══ -->
+<section id="obras" class="section">
+  <div class="obras-top">
+    <div class="obras-top-title">Obras Cadastradas <span id="obras-count" style="font-size:.72rem;color:var(--muted);font-weight:400;font-family:'JetBrains Mono',monospace"></span></div>
+    <button class="chip-btn" onclick="abrirModal()">+ Nova Obra</button>
+  </div>
+  <div class="og" id="ogrid"></div>
+</section>
+
+<!-- ═══ REGISTROS ═══ -->
+<section id="registros" class="section">
+  <div class="rhd">
+    <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem">Todos os Lançamentos <span id="rcount" style="font-size:.72rem;color:var(--muted);font-weight:400;font-family:'JetBrains Mono',monospace"></span></div>
+    <input class="sbox" type="text" placeholder="Buscar obra ou mês..." oninput="filtro(this.value)">
+  </div>
+  <div class="tw">
+    <table>
+      <thead><tr><th>#</th><th>Obra</th><th>Mês</th><th>Méd. Civil</th><th>Eq. Casa</th><th>Corpo Téc.</th><th>% Téc.</th><th>Ef. Geral</th><th>Ações</th></tr></thead>
+      <tbody id="rtbody2"></tbody>
+    </table>
+  </div>
+</section>
+</main>
+
+<div class="toast" id="toastEl"></div>
+</body>
+</html>
